@@ -34,7 +34,7 @@ hl.on("hyprland.start", function()
     -- override (falls back to the plain /etc file if rendering ever fails).
     exec_once("waybar --config /etc/waybar/config.jsonc --style \"$(/usr/libexec/hyprbazzite-accent style waybar)\"", "waybar")
     exec_once("swaync -c /etc/xdg/swaync/config.json -s \"$(/usr/libexec/hyprbazzite-accent style swaync)\"", "swaync")
-    exec_once("hypridle -c /etc/hypr/hypridle.conf", "hypridle")
+    -- hypridle runs as hyprbazzite-hypridle.service (wanted by graphical-session.target).
     exec_once("fcitx5", "fcitx5")
 
     -- WALLPAPER

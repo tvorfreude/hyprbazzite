@@ -245,6 +245,11 @@ RUN usermod -s /bin/zsh root && \
     mkdir -p /usr/lib/systemd/user/default.target.wants && \
     ln -sf ../hyprbazzite-user-firstboot.service \
         /usr/lib/systemd/user/default.target.wants/hyprbazzite-user-firstboot.service && \
+    # hypridle runs as a user unit (restarts on crash); wanted by the session
+    # via graphical-session.target, which hyprbazzite-session.target brings up.
+    mkdir -p /usr/lib/systemd/user/graphical-session.target.wants && \
+    ln -sf ../hyprbazzite-hypridle.service \
+        /usr/lib/systemd/user/graphical-session.target.wants/hyprbazzite-hypridle.service && \
     mkdir -p /etc/systemd/user && \
     ln -sf /dev/null /etc/systemd/user/swaync.service && \
     # Same conflict as swaync above: the waybar RPM ships its own generic

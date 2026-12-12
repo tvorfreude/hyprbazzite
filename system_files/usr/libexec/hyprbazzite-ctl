@@ -374,7 +374,7 @@ chezmoi_action() {
 # ═══════════════════════════════════════════════════════════════════════════════
 
 session_refresh() {
-    local apps=(hypridle waybar fcitx5 awww-daemon)
+    local apps=(waybar fcitx5 awww-daemon)
     for app in "${apps[@]}"; do
         pkill -x "$app" || true
     done
@@ -382,7 +382,14 @@ session_refresh() {
     sleep 0.3
     # Same command lines as autostart.lua: a bare `waybar` finds no config on
     # this image (it lives in /etc/waybar) and exits, leaving no bar at all.
-    hypridle -c /etc/hypr/hypridle.conf &
+    # hypridle is a user unit (restarts on crash); fall back to a bare start
+    # if the unit is missing, e.g. on an older image.
+    if systemctl --user cat hyprbazzite-hypridle.service >/dev/null 2>&1; then
+        systemctl --user restart hyprbazzite-hypridle.service || true
+    else
+        pkill -x hypridle || true
+        hypridle -c /etc/hypr/hypridle.conf &
+    fi
     waybar --config /etc/waybar/config.jsonc --style "$(/usr/libexec/hyprbazzite-accent style waybar)" &
     fcitx5 &
     awww-daemon &

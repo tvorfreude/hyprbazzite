@@ -6,6 +6,8 @@ ConditionPathExists=!/var/lib/tblue/secureboot-firstboot.done
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tblue-secureboot-firstboot
+Nice=19
+IOSchedulingClass=idle
 
 [Install]
 WantedBy=multi-user.target

@@ -13,6 +13,9 @@ notify() {
     command -v notify-send >/dev/null 2>&1 && notify-send -u "$urgency" "$title" "$msg" || true
 }
 
+failures=0
+fail() { log "$*"; failures=$((failures + 1)); }
+
 if [[ "${EUID}" -eq 0 ]]; then
     log "ERROR: run this as your normal user (not root / not via sudo)."
     exit 1
@@ -27,7 +30,7 @@ if ! command -v brew >/dev/null 2>&1; then
         log "  Installing Homebrew (non-interactive)..."
         NONINTERACTIVE=1 /bin/bash -c \
             "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || \
-            log "  Homebrew install failed; skipping brew-based apps."
+            fail "  Homebrew install failed; skipping brew-based apps."
     fi
 fi
 
@@ -39,9 +42,14 @@ if command -v brew >/dev/null 2>&1 || [[ -x /home/linuxbrew/.linuxbrew/bin/brew 
         log "  VSCode already installed, skipping..."
     else
         log "  Installing VSCode via Homebrew..."
-        brew install --cask visual-studio-code || log "  VSCode install failed."
+        brew install --cask visual-studio-code || fail "  VSCode install failed."
     fi
 fi
 
+if (( failures > 0 )); then
+    log "Finished with $failures failure(s); see messages above."
+    notify "Install Apps" "Setup finished with $failures failure(s). Check the terminal output." "critical"
+    exit 1
+fi
 log "Done."
 notify "Install Apps" "Developer tooling setup finished." "normal"

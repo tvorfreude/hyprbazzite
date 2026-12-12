@@ -148,8 +148,12 @@ main() {
     # the handler above exists that signal's default action ends the process.
     echo "$$" > "$PID_FILE"
 
-    # Initial delay to ensure awww daemon is ready
-    sleep 2
+    # Wait for awww-daemon to answer (up to ~10s) rather than a fixed delay:
+    # faster when it is already up, and tolerant when it is slow.
+    for _ in {1..50}; do
+        awww query >/dev/null 2>&1 && break
+        sleep 0.2
+    done
     cycle_now || true
 
     # Background children get `9>&-`: they must not hold the instance lock.
