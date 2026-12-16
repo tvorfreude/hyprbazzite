@@ -6,6 +6,8 @@ ConditionPathExists=!/var/lib/tblue/hhd-enable-user.done
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tblue-hhd-enable-user
+Nice=19
+IOSchedulingClass=idle
 
 [Install]
 WantedBy=multi-user.target

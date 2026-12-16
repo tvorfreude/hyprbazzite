@@ -50,13 +50,13 @@ _external_connected() {
 # Hyprland session owns the display when the greeter is actually sitting
 # there empty.
 _user_session_active() {
-    local sid
-    for sid in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
-        [[ "$(loginctl show-session "$sid" -p Class --value 2>/dev/null)" == "user" ]] \
-            && [[ "$(loginctl show-session "$sid" -p State --value 2>/dev/null)" == "active" ]] \
-            && return 0
-    done
-    return 1
+    local sids
+    sids=$(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}')
+    [[ -n "$sids" ]] || return 1
+    # One loginctl call for all sessions (blank-line separated blocks).
+    # shellcheck disable=SC2086  # word splitting of the id list is intended
+    loginctl show-session -p Class -p State $sids 2>/dev/null \
+        | awk -v RS= '/Class=user/ && /State=active/ { found = 1 } END { exit !found }'
 }
 
 _lid_closed() {
@@ -134,7 +134,7 @@ startup_sync
 
 # Event-driven: login1 signals (lid, sessions) and DRM hotplugs. gdbus, not
 # `busctl monitor`, which also shows method calls (sync's own included).
-# Debounced: let logind settle, drain the burst, then sync once.
+# Debounced: let logind settle briefly, drain the burst, then sync once.
 {
     gdbus monitor --system --dest org.freedesktop.login1 & login1_pid=$!
     udevadm monitor --udev --subsystem-match=drm & drm_pid=$!
@@ -144,7 +144,7 @@ startup_sync
     exit 1
 } 2>/dev/null | \
 while IFS= read -r _; do
-    sleep 1
+    sleep 0.3
     for _ in {1..50}; do IFS= read -r -t 0.2 _ || break; done
     sync
 done

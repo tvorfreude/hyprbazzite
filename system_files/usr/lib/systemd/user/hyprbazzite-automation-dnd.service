@@ -1,0 +1,17 @@
+[Unit]
+Description=HyprBazzite Hyprland event daemon (monitor hotplug workspace reflow, do-not-disturb on fullscreen)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/hyprbazzite-ctl automation dnd
+# on-failure, not always: the daemon exits 0 when Hyprland is gone, or when
+# another instance already holds the per-session lock (e.g. a custom
+# hyprland.lua that still starts it itself).
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

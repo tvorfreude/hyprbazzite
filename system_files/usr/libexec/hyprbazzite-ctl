@@ -374,20 +374,29 @@ chezmoi_action() {
 # ═══════════════════════════════════════════════════════════════════════════════
 
 session_refresh() {
-    local apps=(hypridle waybar fcitx5 awww-daemon)
-    for app in "${apps[@]}"; do
-        pkill -x "$app" || true
-    done
-
-    sleep 0.3
-    # Same command lines as autostart.lua: a bare `waybar` finds no config on
-    # this image (it lives in /etc/waybar) and exits, leaving no bar at all.
-    hypridle -c /etc/hypr/hypridle.conf &
-    waybar --config /etc/waybar/config.jsonc --style "$(/usr/libexec/hyprbazzite-accent style waybar)" &
-    fcitx5 &
-    awww-daemon &
-    # swaync (this image's notification daemon) reloads in place.
-    swaync-client -R -rs >/dev/null 2>&1 || true
+    # hypridle, waybar, swaync and awww-daemon are user units (they restart on
+    # crash). On an older image without them, fall back to the bare daemons.
+    if systemctl --user cat hyprbazzite-waybar.service >/dev/null 2>&1; then
+        systemctl --user restart hyprbazzite-hypridle.service hyprbazzite-waybar.service \
+            hyprbazzite-swaync.service hyprbazzite-awww.service || true
+        pkill -x fcitx5 || true
+        sleep 0.3
+        fcitx5 &
+    else
+        local app
+        for app in hypridle waybar fcitx5 awww-daemon; do
+            pkill -x "$app" || true
+        done
+        sleep 0.3
+        # Same command lines as autostart.lua used: a bare `waybar` finds no
+        # config on this image (it lives in /etc/waybar) and exits.
+        hypridle -c /etc/hypr/hypridle.conf &
+        waybar --config /etc/waybar/config.jsonc --style "$(/usr/libexec/hyprbazzite-accent style waybar)" &
+        fcitx5 &
+        awww-daemon &
+        # swaync (this image's notification daemon) reloads in place.
+        swaync-client -R -rs >/dev/null 2>&1 || true
+    fi
     sleep 0.5
 
     local pid
@@ -694,13 +703,18 @@ automation_dnd() {
     hypr_instance_lock automation-dnd || return 0
     local sock
     sock=$(hypr_socket2) || { echo "Hyprland event socket not found." >&2; return 1; }
+    # A daemon under the script's `set -e`: one failing handler (swaync briefly
+    # down, a busy hyprctl socket) used to end the whole loop silently, after
+    # which monitor hotplugs never re-flowed the workspaces (all 1-10 stayed on
+    # one monitor). Handlers must never end it.
+    set +e
     socat -U - "UNIX-CONNECT:$sock" 9>&- | while read -r line; do
         case "$line" in
-            fullscreen\>\>1) swaync-client --dnd-on ;;
-            fullscreen\>\>0) swaync-client --dnd-off ;;
-            monitoradded\>\>*) workspace_reflow_soon ;;
+            fullscreen\>\>1) swaync-client --dnd-on || true ;;
+            fullscreen\>\>0) swaync-client --dnd-off || true ;;
+            monitoradded\>\>*) workspace_reflow_soon || true ;;
             monitorremoved\>\>*)
-                workspace_reflow_soon
+                workspace_reflow_soon || true
                 # Unplugging the last external display while the lid is
                 # closed should sleep the machine, same as closing the lid
                 # undocked (mirrors macOS clamshell behavior). logind's own
@@ -710,10 +724,14 @@ automation_dnd() {
                 # a no-op if another external display is still connected;
                 # the _lid_is_closed guard just skips the hyprctl/jq work
                 # entirely while the lid's open.
-                _lid_is_closed && lid_sync
+                if _lid_is_closed; then lid_sync || true; fi
                 ;;
         esac
     done
+    # The stream ended. Hyprland gone: a normal exit. Otherwise the socket
+    # dropped: fail, so the supervising user unit restarts this.
+    hypr_instance_alive && return 1
+    return 0
 }
 
 automation_osk() {
@@ -752,12 +770,18 @@ automation_osk() {
 
     _sync_state
     _osk_window_rule "$anchor"
+    # A daemon: a failing step must not end the loop (see automation_dnd).
+    set +e
     udevadm monitor --udev --subsystem-match=input --property 9>&- | while read -r line; do
         # udevadm never exits on its own: stop once this Hyprland instance
         # is gone instead of lingering into the next one.
         hypr_instance_alive || break
-        [[ "$line" =~ ACTION=(add|remove|change) ]] && _sync_state
+        if [[ "$line" =~ ACTION=(add|remove|change) ]]; then _sync_state || true; fi
     done
+    # Hyprland gone: a normal exit. Otherwise the monitor died: fail, so the
+    # supervising user unit restarts this.
+    hypr_instance_alive && return 1
+    return 0
 }
 
 automation_temp() {
@@ -1342,8 +1366,10 @@ _app_name_for_class() {
 
 _emit_app_name() {
     local cls name
-    cls=$(hyprctl -j activewindow 2>/dev/null | jq -r '.class // empty' 2>/dev/null)
-    name=$(_app_name_for_class "$cls")
+    # `|| true`: a hyprctl hiccup (a config reload, say) must not end the
+    # module under `set -e` + pipefail, which would blank the bar label for good.
+    cls=$(hyprctl -j activewindow 2>/dev/null | jq -r '.class // empty' 2>/dev/null) || cls=""
+    name=$(_app_name_for_class "$cls") || name=""
     printf '{"text":"%s","tooltip":"%s","class":"%s"}\n' \
         "$(json_escape "$name")" "$(json_escape "$cls")" "${name:+active}"
 }
@@ -1354,7 +1380,7 @@ waybar_app_name() {
     sock=$(hypr_socket2) || return 0
     socat -U - "UNIX-CONNECT:$sock" | while read -r line; do
         case "$line" in
-            activewindow\>\>*|closewindow\>\>*|workspace\>\>*|focusedmon\>\>*) _emit_app_name ;;
+            activewindow\>\>*|closewindow\>\>*|workspace\>\>*|focusedmon\>\>*) _emit_app_name || true ;;
         esac
     done
 }

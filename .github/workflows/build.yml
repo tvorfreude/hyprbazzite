@@ -9,6 +9,7 @@ on:
       - 'system_files/**'
       - 'build_files/**'
       - 'scripts/verify-image.sh'
+      - 'scripts/test-daemons.sh'
       - '.github/workflows/build.yml'
   pull_request:
     branches:
@@ -19,6 +20,7 @@ on:
       - 'system_files/**'
       - 'build_files/**'
       - 'scripts/verify-image.sh'
+      - 'scripts/test-daemons.sh'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -64,6 +66,24 @@ jobs:
           severity: error
           ignore_paths: >-
             system_files/usr/lib/hyprbazzite/skel
+
+      - name: Daemon regression tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq socat jq
+          scripts/test-daemons.sh
+
+      - name: Validate config files parse
+        run: |
+          python3 - <<'PY'
+          import sys, yaml
+          for path in (".pre-commit-config.yaml",):
+              try:
+                  yaml.safe_load(open(path, encoding="utf-8"))
+              except Exception as e:
+                  print(f"ERROR: {path} is not valid YAML: {e}")
+                  sys.exit(1)
+          PY
 
       - name: Run Hadolint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0

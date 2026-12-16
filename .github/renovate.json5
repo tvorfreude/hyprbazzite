@@ -4,6 +4,11 @@
     'config:best-practices',
   ],
   rebaseWhen: 'auto',
+  // Keep the pre-commit hook revs in .pre-commit-config.yaml current (this
+  // manager is off by default).
+  'pre-commit': {
+    enabled: true,
+  },
   // Pull upstream release notes into PRs when Renovate can map a dep to its
   // source repo (e.g. the Bazzite base via its image source label).
   fetchChangeLogs: 'branch',

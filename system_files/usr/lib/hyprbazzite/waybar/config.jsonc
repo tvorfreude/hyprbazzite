@@ -57,6 +57,7 @@
   "custom/appname": {
     "return-type": "json",
     "exec": "/usr/libexec/hyprbazzite-ctl waybar app-name",
+    "restart-interval": 2,
     "max-length": 28
   },
 

@@ -4,7 +4,7 @@
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
         args: ['--maxkb=500']
@@ -18,7 +18,8 @@ repos:
     hooks:
       - id: no-secureboot-keys
         name: Prevent Secure Boot private key commits
-        entry: bash -c 'echo "ERROR: Secure Boot private key (.key file) detected in commit!" && exit 1'
+        entry: >-
+          bash -c 'echo "ERROR - Secure Boot private key (.key file) detected in commit!" && exit 1'
         language: system
         files: '\.key$'
         types: [file]
