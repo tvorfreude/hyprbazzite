@@ -1,0 +1,18 @@
+[Unit]
+Description=HyprBazzite status bar (waybar, system config + accent stylesheet)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+# Stylesheet comes from hyprbazzite-accent (shipped CSS plus accent override).
+ExecStart=/bin/sh -c 'exec waybar --config /etc/waybar/config.jsonc --style "$(/usr/libexec/hyprbazzite-accent style waybar)"'
+Restart=on-failure
+RestartSec=2
+# Apps launched from bar clicks (kitty, wofi, ...) live in this cgroup: don't
+# take them down when the bar restarts.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

@@ -30,17 +30,15 @@ hl.on("hyprland.start", function()
     exec_once("/usr/libexec/lxqt-policykit-agent", "lxqt-policykit-")
 
     -- UI ELEMENTS
-    -- Stylesheets come from hyprbazzite-accent: the shipped CSS plus the accent
-    -- override (falls back to the plain /etc file if rendering ever fails).
-    exec_once("waybar --config /etc/waybar/config.jsonc --style \"$(/usr/libexec/hyprbazzite-accent style waybar)\"", "waybar")
-    exec_once("swaync -c /etc/xdg/swaync/config.json -s \"$(/usr/libexec/hyprbazzite-accent style swaync)\"", "swaync")
-    -- hypridle runs as hyprbazzite-hypridle.service (wanted by graphical-session.target).
+    -- waybar, swaync, hypridle and awww-daemon run as hyprbazzite-*.service user
+    -- units (wanted by graphical-session.target, started above): they restart on
+    -- crash, and the stylesheets still come from hyprbazzite-accent.
     exec_once("fcitx5", "fcitx5")
 
     -- WALLPAPER
-    exec_once("awww-daemon", "awww-daemon")
     -- No name guard: it runs as "bash", so `pgrep -x wallpaper-cycle` never
-    -- matched; the script keeps itself to one instance per Hyprland instance.
+    -- matched; the script keeps itself to one instance per Hyprland instance
+    -- (and waits for awww-daemon to answer before its first cycle).
     hl.exec_cmd("wallpaper-cycle")
 
     -- AUTOMATION (hyprbazzite-ctl long-running services)

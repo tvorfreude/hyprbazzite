@@ -1,0 +1,16 @@
+[Unit]
+Description=HyprBazzite notification daemon (swaync, system config + accent stylesheet)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=/bin/sh -c 'exec swaync -c /etc/xdg/swaync/config.json -s "$(/usr/libexec/hyprbazzite-accent style swaync)"'
+Restart=on-failure
+RestartSec=2
+# Notification actions/scripts (e.g. battery sounds) run from this cgroup.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

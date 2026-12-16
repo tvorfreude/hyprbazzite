@@ -374,27 +374,29 @@ chezmoi_action() {
 # ═══════════════════════════════════════════════════════════════════════════════
 
 session_refresh() {
-    local apps=(waybar fcitx5 awww-daemon)
-    for app in "${apps[@]}"; do
-        pkill -x "$app" || true
-    done
-
-    sleep 0.3
-    # Same command lines as autostart.lua: a bare `waybar` finds no config on
-    # this image (it lives in /etc/waybar) and exits, leaving no bar at all.
-    # hypridle is a user unit (restarts on crash); fall back to a bare start
-    # if the unit is missing, e.g. on an older image.
-    if systemctl --user cat hyprbazzite-hypridle.service >/dev/null 2>&1; then
-        systemctl --user restart hyprbazzite-hypridle.service || true
+    # hypridle, waybar, swaync and awww-daemon are user units (they restart on
+    # crash). On an older image without them, fall back to the bare daemons.
+    if systemctl --user cat hyprbazzite-waybar.service >/dev/null 2>&1; then
+        systemctl --user restart hyprbazzite-hypridle.service hyprbazzite-waybar.service \
+            hyprbazzite-swaync.service hyprbazzite-awww.service || true
+        pkill -x fcitx5 || true
+        sleep 0.3
+        fcitx5 &
     else
-        pkill -x hypridle || true
+        local app
+        for app in hypridle waybar fcitx5 awww-daemon; do
+            pkill -x "$app" || true
+        done
+        sleep 0.3
+        # Same command lines as autostart.lua used: a bare `waybar` finds no
+        # config on this image (it lives in /etc/waybar) and exits.
         hypridle -c /etc/hypr/hypridle.conf &
+        waybar --config /etc/waybar/config.jsonc --style "$(/usr/libexec/hyprbazzite-accent style waybar)" &
+        fcitx5 &
+        awww-daemon &
+        # swaync (this image's notification daemon) reloads in place.
+        swaync-client -R -rs >/dev/null 2>&1 || true
     fi
-    waybar --config /etc/waybar/config.jsonc --style "$(/usr/libexec/hyprbazzite-accent style waybar)" &
-    fcitx5 &
-    awww-daemon &
-    # swaync (this image's notification daemon) reloads in place.
-    swaync-client -R -rs >/dev/null 2>&1 || true
     sleep 0.5
 
     local pid

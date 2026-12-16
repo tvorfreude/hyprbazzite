@@ -18,7 +18,8 @@ repos:
     hooks:
       - id: no-secureboot-keys
         name: Prevent Secure Boot private key commits
-        entry: bash -c 'echo "ERROR: Secure Boot private key (.key file) detected in commit!" && exit 1'
+        entry: >-
+          bash -c 'echo "ERROR - Secure Boot private key (.key file) detected in commit!" && exit 1'
         language: system
         files: '\.key$'
         types: [file]
