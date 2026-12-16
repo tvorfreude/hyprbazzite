@@ -249,7 +249,7 @@ RUN usermod -s /bin/zsh root && \
     # crash); wanted by the session
     # via graphical-session.target, which hyprbazzite-session.target brings up.
     mkdir -p /usr/lib/systemd/user/graphical-session.target.wants && \
-    for u in hypridle waybar swaync awww automation-dnd; do \
+    for u in hypridle waybar swaync awww automation-dnd automation-osk; do \
         ln -sf ../hyprbazzite-$u.service \
             /usr/lib/systemd/user/graphical-session.target.wants/hyprbazzite-$u.service; \
     done && \

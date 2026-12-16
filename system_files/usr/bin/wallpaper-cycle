@@ -104,14 +104,20 @@ on_usr1() {
 # -- Monitor hotplug listener ------------------------------------------------
 
 monitor_hotplug() {
-    udevadm monitor --udev --subsystem-match=drm | \
-    while read -r line; do
-        [[ "$line" == *change* ]] || continue
-        # A hotplug or a resume re-probe arrives as a burst of events, one per
-        # connector: let it settle (bounded), then re-apply once.
-        for _ in {1..30}; do read -r -t 2 _ || break; done
-        hypr_instance_alive || exit 0
-        reapply_current || true
+    # Re-listen if udevadm ever ends (`|| true`: under set -e a dead pipeline
+    # would otherwise end this listener for good); stop with the Hyprland
+    # instance.
+    while hypr_instance_alive; do
+        udevadm monitor --udev --subsystem-match=drm | \
+        while read -r line; do
+            [[ "$line" == *change* ]] || continue
+            # A hotplug or a resume re-probe arrives as a burst of events, one per
+            # connector: let it settle (bounded), then re-apply once.
+            for _ in {1..30}; do read -r -t 2 _ || break; done
+            hypr_instance_alive || exit 0
+            reapply_current || true
+        done || true
+        sleep 2
     done
 }
 

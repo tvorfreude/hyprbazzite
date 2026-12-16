@@ -51,9 +51,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("/usr/libexec/hyprbazzite-ctl workspace rebind init")
     -- automation dnd (monitor hotplug workspace reflow, DND on fullscreen) runs
     -- as hyprbazzite-automation-dnd.service, so it is restarted if it ever dies.
-    -- No name guard for osk: it used generic names ("socat", "udevadm") that
-    -- other things here also run. The daemon holds a per-instance lock itself.
-    hl.exec_cmd("/usr/libexec/hyprbazzite-ctl automation osk")
+    -- automation osk likewise runs as hyprbazzite-automation-osk.service.
 
     -- UTILITIES
     exec_once("wl-paste --watch cliphist store", "wl-paste")

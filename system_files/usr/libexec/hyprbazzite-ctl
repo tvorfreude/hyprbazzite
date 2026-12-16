@@ -770,12 +770,18 @@ automation_osk() {
 
     _sync_state
     _osk_window_rule "$anchor"
+    # A daemon: a failing step must not end the loop (see automation_dnd).
+    set +e
     udevadm monitor --udev --subsystem-match=input --property 9>&- | while read -r line; do
         # udevadm never exits on its own: stop once this Hyprland instance
         # is gone instead of lingering into the next one.
         hypr_instance_alive || break
-        [[ "$line" =~ ACTION=(add|remove|change) ]] && _sync_state
+        if [[ "$line" =~ ACTION=(add|remove|change) ]]; then _sync_state || true; fi
     done
+    # Hyprland gone: a normal exit. Otherwise the monitor died: fail, so the
+    # supervising user unit restarts this.
+    hypr_instance_alive && return 1
+    return 0
 }
 
 automation_temp() {
@@ -1360,8 +1366,10 @@ _app_name_for_class() {
 
 _emit_app_name() {
     local cls name
-    cls=$(hyprctl -j activewindow 2>/dev/null | jq -r '.class // empty' 2>/dev/null)
-    name=$(_app_name_for_class "$cls")
+    # `|| true`: a hyprctl hiccup (a config reload, say) must not end the
+    # module under `set -e` + pipefail, which would blank the bar label for good.
+    cls=$(hyprctl -j activewindow 2>/dev/null | jq -r '.class // empty' 2>/dev/null) || cls=""
+    name=$(_app_name_for_class "$cls") || name=""
     printf '{"text":"%s","tooltip":"%s","class":"%s"}\n' \
         "$(json_escape "$name")" "$(json_escape "$cls")" "${name:+active}"
 }
@@ -1372,7 +1380,7 @@ waybar_app_name() {
     sock=$(hypr_socket2) || return 0
     socat -U - "UNIX-CONNECT:$sock" | while read -r line; do
         case "$line" in
-            activewindow\>\>*|closewindow\>\>*|workspace\>\>*|focusedmon\>\>*) _emit_app_name ;;
+            activewindow\>\>*|closewindow\>\>*|workspace\>\>*|focusedmon\>\>*) _emit_app_name || true ;;
         esac
     done
 }

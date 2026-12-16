@@ -1,0 +1,18 @@
+[Unit]
+Description=HyprBazzite on-screen keyboard automation (wvkbd follows keyboard presence)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/hyprbazzite-ctl automation osk
+# on-failure, not always: exits 0 when Hyprland is gone, when wvkbd isn't
+# installed, or when another instance holds the per-session lock.
+Restart=on-failure
+RestartSec=2
+# wvkbd is started from this service; keep it up across a service restart.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

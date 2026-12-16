@@ -9,6 +9,7 @@ on:
       - 'system_files/**'
       - 'build_files/**'
       - 'scripts/verify-image.sh'
+      - 'scripts/test-daemons.sh'
       - '.github/workflows/build.yml'
   pull_request:
     branches:
@@ -19,6 +20,7 @@ on:
       - 'system_files/**'
       - 'build_files/**'
       - 'scripts/verify-image.sh'
+      - 'scripts/test-daemons.sh'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -64,6 +66,12 @@ jobs:
           severity: error
           ignore_paths: >-
             system_files/usr/lib/hyprbazzite/skel
+
+      - name: Daemon regression tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq socat jq
+          scripts/test-daemons.sh
 
       - name: Validate config files parse
         run: |

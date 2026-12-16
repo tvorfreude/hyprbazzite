@@ -73,3 +73,6 @@ while IFS= read -r line; do
         *PrepareForSleep\ \(false*) sync ;;  # post-resume
     esac
 done
+# The monitor ended (logind or the system bus restarted, say). Exit non-zero
+# even if gdbus exited 0, so Restart=on-failure brings this back.
+exit 1
