@@ -703,13 +703,18 @@ automation_dnd() {
     hypr_instance_lock automation-dnd || return 0
     local sock
     sock=$(hypr_socket2) || { echo "Hyprland event socket not found." >&2; return 1; }
+    # A daemon under the script's `set -e`: one failing handler (swaync briefly
+    # down, a busy hyprctl socket) used to end the whole loop silently, after
+    # which monitor hotplugs never re-flowed the workspaces (all 1-10 stayed on
+    # one monitor). Handlers must never end it.
+    set +e
     socat -U - "UNIX-CONNECT:$sock" 9>&- | while read -r line; do
         case "$line" in
-            fullscreen\>\>1) swaync-client --dnd-on ;;
-            fullscreen\>\>0) swaync-client --dnd-off ;;
-            monitoradded\>\>*) workspace_reflow_soon ;;
+            fullscreen\>\>1) swaync-client --dnd-on || true ;;
+            fullscreen\>\>0) swaync-client --dnd-off || true ;;
+            monitoradded\>\>*) workspace_reflow_soon || true ;;
             monitorremoved\>\>*)
-                workspace_reflow_soon
+                workspace_reflow_soon || true
                 # Unplugging the last external display while the lid is
                 # closed should sleep the machine, same as closing the lid
                 # undocked (mirrors macOS clamshell behavior). logind's own
@@ -719,10 +724,14 @@ automation_dnd() {
                 # a no-op if another external display is still connected;
                 # the _lid_is_closed guard just skips the hyprctl/jq work
                 # entirely while the lid's open.
-                _lid_is_closed && lid_sync
+                if _lid_is_closed; then lid_sync || true; fi
                 ;;
         esac
     done
+    # The stream ended. Hyprland gone: a normal exit. Otherwise the socket
+    # dropped: fail, so the supervising user unit restarts this.
+    hypr_instance_alive && return 1
+    return 0
 }
 
 automation_osk() {

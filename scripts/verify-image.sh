@@ -77,6 +77,7 @@ declare -a REQUIRED_UNITS=(
     "/usr/lib/systemd/user/hyprbazzite-waybar.service"
     "/usr/lib/systemd/user/hyprbazzite-swaync.service"
     "/usr/lib/systemd/user/hyprbazzite-awww.service"
+    "/usr/lib/systemd/user/hyprbazzite-automation-dnd.service"
 )
 for unit in "${REQUIRED_UNITS[@]}"; do
     if [ ! -f "$unit" ]; then
@@ -115,7 +116,7 @@ echo "Our units are enabled and the base image's update/rollback units are intac
 # 4c. Session daemons run as user units wanted by graphical-session.target;
 # the symlinks must exist and resolve, and the generic waybar/swaync units
 # stay masked (they would run a bare, config-less daemon).
-for u in hypridle waybar swaync awww; do
+for u in hypridle waybar swaync awww automation-dnd; do
     link="/usr/lib/systemd/user/graphical-session.target.wants/hyprbazzite-$u.service"
     if [ ! -e "$link" ]; then
         echo "ERROR: '$link' is missing or dangling; hyprbazzite-$u would not start with the session."
